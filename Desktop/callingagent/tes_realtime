@@ -1,0 +1,24 @@
+# test_realtime.py
+from fastrtc import Stream, ReplyOnPause
+from tts import speak
+from stt import transcribe
+import tempfile, soundfile as sf, numpy as np
+
+def respond(audio):
+    # audio comes in as (sample_rate, numpy_array)
+    sr, data = audio
+    
+    # save to temp file for whisper
+    with tempfile.NamedTemporaryFile(suffix=".wav", delete=False) as f:
+        sf.write(f.name, data, sr)
+        text = transcribe(f.name)
+    
+    print(f"You said: {text}")
+    
+    # generate response audio
+    out = speak(f"I heard you say: {text}", "reply.wav")
+    reply_data, reply_sr = sf.read(out)
+    return (reply_sr, reply_data.astype(np.float32))
+
+stream = Stream(ReplyOnPause(respond), modality="audio", mode="send-receive")
+stream.ui.launch()   # opens browser UI — talk into mic, hear response
